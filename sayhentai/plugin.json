@@ -2,7 +2,7 @@
   "metadata": {
     "name": "SayHentai",
     "author": "Custom VBook Extension",
-    "version": 1,
+    "version": 3,
     "source": "https://sayhentai.cx",
     "regexp": "(https?://)?(www\\.)?sayhentai\\.cx/.+",
     "description": "Đọc truyện tranh 18+ trên SayHentai. Chỉ dành cho người trưởng thành.",

@@ -63,16 +63,12 @@ function storyItems(doc) {
             if (!name) name = cleanText(im.attr("alt") || im.attr("title"));
         }
 
-        // Some themes put title and thumbnail in adjacent elements.
-        if (!name) {
-            var parent = a.parent();
-            if (parent) name = textFirst(parent, ["h2", "h3", "h4", ".title", ".name"]);
-        }
+        // Avoid Element.parent(): some VBook runtimes expose parent as a property,
+        // not a callable method (which caused: a.parent is not a function).
+        if (!name) name = cleanText(a.attr("title") || a.attr("aria-label"));
         if (!name || name.length < 2) continue;
 
         var description = "";
-        var p = a.parent();
-        if (p) description = textFirst(p, [".chapter", ".latest-chapter", ".excerpt", ".description", "small"]);
 
         seen[href] = true;
         result.push({
