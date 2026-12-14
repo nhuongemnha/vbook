@@ -1,141 +1,182 @@
 // ============================================
-// STORY ITEMS
+// SAYHENTAI - COMMON.JS
+// VBook Extension
 // ============================================
 
+var BASE = (typeof DOMAIN !== "undefined" && DOMAIN)
+    ? String(DOMAIN).replace(/\/+$/, "")
+    : "https://sayhentai.cx";
+
+// ============================================
+// URL
+// ============================================
+function absUrl(value) {
+    if (!value) return "";
+    value = String(value).trim();
+    if (!value) return "";
+    if (value.indexOf("//") === 0) return "https:" + value;
+    if (/^https?:\/\//i.test(value)) return value;
+    if (value.charAt(0) !== "/") value = "/" + value;
+    return BASE + value;
+}
+
+// ============================================
+// TEXT
+// ============================================
+function cleanText(value) {
+    return String(value || "").replace(/\s+/g, " ").trim();
+}
+
+function cleanStoryName(value) {
+    value = cleanText(value);
+    if (!value) return "";
+    value = value.replace(/\s*[—–]\s*xem truyện\s*$/i, "");
+    value = value.replace(/\s*-\s*xem truyện\s*$/i, "");
+    if (/^(mới|new|hot|full|completed|chapter|đọc truyện|truyện mới)$/i.test(value)) return "";
+    return cleanText(value);
+}
+
+// ============================================
+// SELECTOR HELPERS
+// ============================================
+function attrFirst(el, selectors, attrs) {
+    if (!el) return "";
+    for (var i = 0; i < selectors.length; i++) {
+        var nodes = el.select(selectors[i]);
+        if (!nodes || nodes.size() === 0) continue;
+        var node = nodes.first();
+        for (var j = 0; j < attrs.length; j++) {
+            var value = node.attr(attrs[j]);
+            if (value) return value;
+        }
+    }
+    return "";
+}
+
+function textFirst(el, selectors) {
+    if (!el) return "";
+    for (var i = 0; i < selectors.length; i++) {
+        var nodes = el.select(selectors[i]);
+        if (!nodes || nodes.size() === 0) continue;
+        var value = cleanText(nodes.first().text());
+        if (value) return value;
+    }
+    return "";
+}
+
+// ============================================
+// STORY URL
+// ============================================
+function isStoryUrl(url) {
+    if (!url) return false;
+    var u = absUrl(url);
+    return /^https?:\/\/(www\.)?sayhentai\.cx\/[^/?#]+\.html(?:[?#].*)?$/i.test(u);
+}
+
+// ============================================
+// STORY ITEMS
+// ============================================
 function storyItems(doc) {
     var result = [];
     var seen = {};
-
     if (!doc) return result;
 
-    // Ưu tiên lấy link chứa tên truyện.
-    var anchors = doc.select(
-        ".page-item-detail .item-thumb > a[href], " +
-        ".page-item-detail .post-title a[href], " +
-        ".widget-title a[href], " +
-        ".manga-title a[href], " +
-        ".post-title a[href], " +
-        "h3 a[href*='.html'], " +
-        "h5 a[href*='.html']"
-    );
+    var cards = doc.select(".manga-content .page-item-detail, .page-item-detail");
 
-    // Dự phòng nếu giao diện thay đổi.
-    if (!anchors || anchors.size() === 0) {
-        anchors = doc.select("a[href]");
+    // Fallback for layouts that do not use page-item-detail.
+    if (!cards || cards.size() === 0) {
+        var fallback = doc.select(".post-title a[href], .widget-title a[href], .manga-title a[href]");
+        for (var f = 0; f < fallback.size(); f++) {
+            var fa = fallback.get(f);
+            var fh = absUrl(fa.attr("href"));
+            var fn = cleanStoryName(fa.attr("title") || fa.text());
+            if (!isStoryUrl(fh) || !fn || seen[fh]) continue;
+            seen[fh] = true;
+            result.push({ name: fn, link: fh, cover: "", description: "", host: BASE });
+        }
+        return result;
     }
 
-    for (var i = 0; i < anchors.size(); i++) {
-        var a = anchors.get(i);
+    for (var i = 0; i < cards.size(); i++) {
+        var card = cards.get(i);
+        var titleLinks = card.select(".item-summary .post-title a[href], .post-title a[href], h3 a[href], h5 a[href]");
+        var imageLinks = card.select(".item-thumb a[href], a[href]");
+        var titleLink = titleLinks && titleLinks.size() > 0 ? titleLinks.first() : null;
+        var imageLink = imageLinks && imageLinks.size() > 0 ? imageLinks.first() : null;
 
-        var rawHref = a.attr("href");
-        if (!rawHref) continue;
+        var link = titleLink ? titleLink.attr("href") : (imageLink ? imageLink.attr("href") : "");
+        link = absUrl(link);
+        if (!isStoryUrl(link) || seen[link]) continue;
 
-        var href = absUrl(rawHref);
-
-        if (!isStoryUrl(href)) continue;
-
-        var key = "$" + href;
-        if (seen[key]) continue;
-
+        // On SayHentai, the image anchor may contain a "Mới" badge.
+        // The actual title is in the separate .post-title anchor.
         var name = "";
+        if (titleLink) name = cleanStoryName(titleLink.attr("title") || titleLink.text());
+        if (!name && imageLink) name = cleanStoryName(imageLink.attr("title"));
 
-        // 1. Lấy tên từ tiêu đề hiển thị riêng của truyện.
-        var titleNode = a.select(".post-title, h3, h5");
-
-        if (titleNode && titleNode.size() > 0) {
-            name = cleanStoryName(titleNode.first().text());
-        }
-
-        // 2. Lấy từ thuộc tính title của thẻ a.
-        if (!name) {
-            name = cleanStoryName(a.attr("title"));
-        }
-
-        // 3. Lấy từ alt ảnh.
-        var imgs = a.select("img");
-        var im = null;
-
-        if (imgs && imgs.size() > 0) {
-            im = imgs.first();
-
-            if (!name) {
-                name = cleanStoryName(im.attr("alt"));
-            }
-
-            if (!name) {
-                name = cleanStoryName(im.attr("title"));
-            }
-        }
-
-        // 4. Nếu link chỉ chứa ảnh và badge, tìm tên ở card cha.
-        if (!name) {
-            var parent = a.parent();
-
-            for (var p = 0; p < 4 && parent; p++) {
-                var titleLinks = parent.select(
-                    ".post-title a, h3 a, h5 a"
-                );
-
-                if (titleLinks && titleLinks.size() > 0) {
-                    for (var t = 0; t < titleLinks.size(); t++) {
-                        var candidate = titleLinks.get(t);
-
-                        if (absUrl(candidate.attr("href")) === href) {
-                            name = cleanStoryName(candidate.text());
-
-                            if (!name) {
-                                name = cleanStoryName(
-                                    candidate.attr("title")
-                                );
-                            }
-
-                            break;
-                        }
-                    }
-                }
-
-                if (name) break;
-                parent = parent.parent();
-            }
-        }
-
-        // 5. Cuối cùng mới đọc text của link,
-        // nhưng loại bỏ badge trạng thái trước.
-        if (!name) {
-            var clone = a.clone();
-
-            clone.select(
-                ".manga-title-badges, .new, .hot, .badge, " +
-                ".label, .status, .chapter"
-            ).remove();
-
-            name = cleanStoryName(clone.text());
+        var images = card.select(".item-thumb img, img");
+        var cover = "";
+        if (images && images.size() > 0) {
+            var img = images.first();
+            if (!name) name = cleanStoryName(img.attr("alt"));
+            if (!name) name = cleanStoryName(img.attr("title"));
+            cover = img.attr("data-src") || img.attr("data-original") || img.attr("data-lazy-src") || img.attr("data-lazy") || img.attr("src");
         }
 
         if (!name || name.length < 2) continue;
 
-        // Lấy ảnh bìa.
-        var cover = "";
-
-        if (im) {
-            cover =
-                im.attr("data-src") ||
-                im.attr("data-original") ||
-                im.attr("data-lazy-src") ||
-                im.attr("data-lazy") ||
-                im.attr("src");
-        }
-
-        seen[key] = true;
-
+        var description = textFirst(card, [".list-chapter .chapter-item a", ".list-chapter a"]);
+        seen[link] = true;
         result.push({
             name: name,
-            link: href,
+            link: link,
             cover: cover ? absUrl(cover) : "",
-            description: "",
+            description: description || "",
             host: BASE
         });
     }
-
     return result;
 }
+
+// ============================================
+// PAGINATION
+// ============================================
+function nextPageUrl(doc) {
+    if (!doc) return "";
+    var selectors = [
+        "a[rel=next]",
+        ".pagination a.next",
+        ".pagination .next a",
+        ".nav-links a.next",
+        "a.next",
+        "a[aria-label*=Next]",
+        "a[aria-label*=Sau]"
+    ];
+    for (var i = 0; i < selectors.length; i++) {
+        var nodes = doc.select(selectors[i]);
+        if (!nodes || nodes.size() === 0) continue;
+        var href = nodes.first().attr("href");
+        if (href) return absUrl(href);
+    }
+    return "";
+}
+
+// ============================================
+// HTTP REQUEST
+// ============================================
+function getDoc(url) {
+    var response = fetch(url, {
+        headers: {
+            "Referer": BASE + "/",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
+        }
+    });
+    if (!response || !response.ok) {
+        throw new Error("HTTP request thất bại: " + url + (response ? " (" + response.status + ")" : ""));
+    }
+    return response.html();
+}
+
+// ============================================
+// END COMMON.JS
+// ============================================
