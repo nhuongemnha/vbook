@@ -1,86 +1,216 @@
-// SayHentai helpers. Keep selectors broad because the website may update its theme.
-var BASE = (typeof DOMAIN !== "undefined" && DOMAIN) ? String(DOMAIN).replace(/\/+$/, "") : "https://sayhentai.cx";
+
+// ============================================
+// SayHentai - Common Helpers
+// Optimized for VBook
+// ============================================
+
+var BASE = (typeof DOMAIN !== "undefined" && DOMAIN)
+    ? String(DOMAIN).replace(/\/+$/, "")
+    : "https://sayhentai.cx";
+
+
+// ============================================
+// URL HELPERS
+// ============================================
 
 function absUrl(value) {
     if (!value) return "";
+
     value = String(value).trim();
-    if (value.indexOf("//") === 0) return "https:" + value;
-    if (/^https?:\/\//i.test(value)) return value;
-    if (value.charAt(0) !== "/") value = "/" + value;
+
+    if (value.indexOf("//") === 0) {
+        return "https:" + value;
+    }
+
+    if (/^https?:\/\//i.test(value)) {
+        return value;
+    }
+
+    if (value.charAt(0) !== "/") {
+        value = "/" + value;
+    }
+
     return BASE + value;
 }
 
+
+// ============================================
+// TEXT HELPERS
+// ============================================
+
 function cleanText(value) {
-    return String(value || "").replace(/\s+/g, " ").trim();
+    return String(value || "")
+        .replace(/\s+/g, " ")
+        .trim();
 }
+
+
+// ============================================
+// ELEMENT HELPERS
+// ============================================
 
 function attrFirst(el, selectors, attrs) {
     for (var i = 0; i < selectors.length; i++) {
         var nodes = el.select(selectors[i]);
-        if (nodes && nodes.size() > 0) {
-            for (var j = 0; j < attrs.length; j++) {
-                var v = nodes.first().attr(attrs[j]);
-                if (v) return v;
-            }
+
+        if (!nodes || nodes.size() === 0) {
+            continue;
+        }
+
+        var node = nodes.first();
+
+        for (var j = 0; j < attrs.length; j++) {
+            var value = node.attr(attrs[j]);
+
+            if (value) return value;
         }
     }
+
     return "";
 }
+
 
 function textFirst(el, selectors) {
     for (var i = 0; i < selectors.length; i++) {
         var nodes = el.select(selectors[i]);
-        if (nodes && nodes.size() > 0) {
-            var v = cleanText(nodes.first().text());
-            if (v) return v;
+
+        if (!nodes || nodes.size() === 0) {
+            continue;
         }
+
+        var value = cleanText(nodes.first().text());
+
+        if (value) return value;
     }
+
     return "";
 }
 
+
+// ============================================
+// STORY URL VALIDATION
+// ============================================
+
 function isStoryUrl(url) {
     if (!url) return false;
+
     var u = absUrl(url);
+
     return /^https?:\/\/(www\.)?sayhentai\.cx\/[^/?#]+\.html(?:[?#].*)?$/i.test(u);
 }
+
+
+// ============================================
+// STORY LIST
+// Optimized selector and duplicate filtering
+// ============================================
 
 function storyItems(doc) {
     var result = [];
     var seen = {};
-    var anchors = doc.select("a[href]");
-    for (var i = 0; i < anchors.size(); i++) {
-        var a = anchors.get(i);
-        var href = absUrl(a.attr("href"));
-        if (!isStoryUrl(href) || seen[href]) continue;
+
+    if (!doc) return result;
+
+    // Ưu tiên khu vực danh sách truyện.
+    var containers = [
+        ".c-tabs-item__content",
+        ".row",
+        ".manga-item",
+        ".item",
+        ".search-wrap",
+        ".page-content-listing",
+        ".c-page",
+        "main"
+    ];
+
+    var anchors = null;
+
+    for (var i = 0; i < containers.length; i++) {
+        var elements = doc.select(containers[i]);
+
+        if (elements && elements.size() > 0) {
+            anchors = elements.select("a[href*='.html']");
+
+            if (anchors && anchors.size() > 0) {
+                break;
+            }
+        }
+    }
+
+    // Fallback nếu cấu trúc website thay đổi.
+    if (!anchors || anchors.size() === 0) {
+        anchors = doc.select("a[href*='.html']");
+    }
+
+    if (!anchors || anchors.size() === 0) {
+        return result;
+    }
+
+    for (var j = 0; j < anchors.size(); j++) {
+        var a = anchors.get(j);
+
+        var rawHref = a.attr("href");
+
+        if (!rawHref) continue;
+
+        var href = absUrl(rawHref);
+
+        if (!isStoryUrl(href)) continue;
+
+        var key = "$" + href;
+
+        if (seen[key]) continue;
 
         var name = cleanText(a.text());
-        var img = a.select("img");
         var cover = "";
-        if (img && img.size() > 0) {
-            var im = img.first();
-            cover = im.attr("data-src") || im.attr("data-original") ||
-                    im.attr("data-lazy-src") || im.attr("src");
-            if (!name) name = cleanText(im.attr("alt") || im.attr("title"));
+
+        // Lấy ảnh bìa.
+        var imgs = a.select("img");
+
+        if (imgs && imgs.size() > 0) {
+            var im = imgs.first();
+
+            cover =
+                im.attr("data-src") ||
+                im.attr("data-original") ||
+                im.attr("data-lazy-src") ||
+                im.attr("data-lazy") ||
+                im.attr("src");
+
+            if (!name) {
+                name = cleanText(
+                    im.attr("alt") || im.attr("title")
+                );
+            }
         }
 
-        // Avoid Element.parent(): some VBook runtimes expose parent as a property,
-        // not a callable method (which caused: a.parent is not a function).
-        if (!name) name = cleanText(a.attr("title") || a.attr("aria-label"));
+        if (!name) {
+            name = cleanText(
+                a.attr("title") ||
+                a.attr("aria-label")
+            );
+        }
+
         if (!name || name.length < 2) continue;
 
-        var description = "";
+        seen[key] = true;
 
-        seen[href] = true;
         result.push({
             name: name,
             link: href,
             cover: cover ? absUrl(cover) : "",
-            description: description,
+            description: "",
             host: BASE
         });
     }
+
     return result;
 }
+
+
+// ============================================
+// PAGINATION
+// ============================================
 
 function nextPageUrl(doc) {
     var selectors = [
@@ -91,15 +221,28 @@ function nextPageUrl(doc) {
         "a[aria-label*=Next]",
         "a[aria-label*=Sau]"
     ];
+
     for (var i = 0; i < selectors.length; i++) {
         var nodes = doc.select(selectors[i]);
-        if (nodes && nodes.size() > 0) {
-            var href = nodes.first().attr("href");
-            if (href) return absUrl(href);
+
+        if (!nodes || nodes.size() === 0) {
+            continue;
+        }
+
+        var href = nodes.first().attr("href");
+
+        if (href) {
+            return absUrl(href);
         }
     }
+
     return "";
 }
+
+
+// ============================================
+// HTTP REQUEST
+// ============================================
 
 function getDoc(url) {
     var response = fetch(url, {
@@ -108,8 +251,19 @@ function getDoc(url) {
             "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
         }
     });
+
     if (!response || !response.ok) {
-        throw new Error("HTTP request thất bại: " + url + (response ? " (" + response.status + ")" : ""));
+        throw new Error(
+            "HTTP request thất bại: " +
+            url +
+            (response ? " (" + response.status + ")" : "")
+        );
     }
+
     return response.html();
 }
+
+
+// ============================================
+// END
+// ============================================
