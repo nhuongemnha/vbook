@@ -1,67 +1,35 @@
 
-// ============================================
-// SayHentai - Common Helpers
-// Optimized for VBook
-// ============================================
-
 var BASE = (typeof DOMAIN !== "undefined" && DOMAIN)
     ? String(DOMAIN).replace(/\/+$/, "")
     : "https://sayhentai.cx";
-
-
-// ============================================
-// URL HELPERS
-// ============================================
 
 function absUrl(value) {
     if (!value) return "";
 
     value = String(value).trim();
 
-    if (value.indexOf("//") === 0) {
-        return "https:" + value;
-    }
+    if (value.indexOf("//") === 0) return "https:" + value;
+    if (/^https?:\/\//i.test(value)) return value;
 
-    if (/^https?:\/\//i.test(value)) {
-        return value;
-    }
-
-    if (value.charAt(0) !== "/") {
-        value = "/" + value;
-    }
+    if (value.charAt(0) !== "/") value = "/" + value;
 
     return BASE + value;
 }
 
-
-// ============================================
-// TEXT HELPERS
-// ============================================
-
 function cleanText(value) {
-    return String(value || "")
-        .replace(/\s+/g, " ")
-        .trim();
+    return String(value || "").replace(/\s+/g, " ").trim();
 }
-
-
-// ============================================
-// ELEMENT HELPERS
-// ============================================
 
 function attrFirst(el, selectors, attrs) {
     for (var i = 0; i < selectors.length; i++) {
         var nodes = el.select(selectors[i]);
 
-        if (!nodes || nodes.size() === 0) {
-            continue;
-        }
+        if (!nodes || nodes.size() === 0) continue;
 
         var node = nodes.first();
 
         for (var j = 0; j < attrs.length; j++) {
             var value = node.attr(attrs[j]);
-
             if (value) return value;
         }
     }
@@ -69,27 +37,18 @@ function attrFirst(el, selectors, attrs) {
     return "";
 }
 
-
 function textFirst(el, selectors) {
     for (var i = 0; i < selectors.length; i++) {
         var nodes = el.select(selectors[i]);
 
-        if (!nodes || nodes.size() === 0) {
-            continue;
-        }
+        if (!nodes || nodes.size() === 0) continue;
 
         var value = cleanText(nodes.first().text());
-
         if (value) return value;
     }
 
     return "";
 }
-
-
-// ============================================
-// STORY URL VALIDATION
-// ============================================
 
 function isStoryUrl(url) {
     if (!url) return false;
@@ -99,56 +58,17 @@ function isStoryUrl(url) {
     return /^https?:\/\/(www\.)?sayhentai\.cx\/[^/?#]+\.html(?:[?#].*)?$/i.test(u);
 }
 
-
-// ============================================
-// STORY LIST
-// Optimized selector and duplicate filtering
-// ============================================
-
 function storyItems(doc) {
     var result = [];
     var seen = {};
 
     if (!doc) return result;
 
-    // Ưu tiên khu vực danh sách truyện.
-    var containers = [
-        ".c-tabs-item__content",
-        ".row",
-        ".manga-item",
-        ".item",
-        ".search-wrap",
-        ".page-content-listing",
-        ".c-page",
-        "main"
-    ];
+    // Giữ cách quét toàn trang để không bỏ sót truyện.
+    var anchors = doc.select("a[href]");
 
-    var anchors = null;
-
-    for (var i = 0; i < containers.length; i++) {
-        var elements = doc.select(containers[i]);
-
-        if (elements && elements.size() > 0) {
-            anchors = elements.select("a[href*='.html']");
-
-            if (anchors && anchors.size() > 0) {
-                break;
-            }
-        }
-    }
-
-    // Fallback nếu cấu trúc website thay đổi.
-    if (!anchors || anchors.size() === 0) {
-        anchors = doc.select("a[href*='.html']");
-    }
-
-    if (!anchors || anchors.size() === 0) {
-        return result;
-    }
-
-    for (var j = 0; j < anchors.size(); j++) {
-        var a = anchors.get(j);
-
+    for (var i = 0; i < anchors.size(); i++) {
+        var a = anchors.get(i);
         var rawHref = a.attr("href");
 
         if (!rawHref) continue;
@@ -164,7 +84,6 @@ function storyItems(doc) {
         var name = cleanText(a.text());
         var cover = "";
 
-        // Lấy ảnh bìa.
         var imgs = a.select("img");
 
         if (imgs && imgs.size() > 0) {
@@ -186,8 +105,7 @@ function storyItems(doc) {
 
         if (!name) {
             name = cleanText(
-                a.attr("title") ||
-                a.attr("aria-label")
+                a.attr("title") || a.attr("aria-label")
             );
         }
 
@@ -207,11 +125,6 @@ function storyItems(doc) {
     return result;
 }
 
-
-// ============================================
-// PAGINATION
-// ============================================
-
 function nextPageUrl(doc) {
     var selectors = [
         "a[rel=next]",
@@ -225,24 +138,15 @@ function nextPageUrl(doc) {
     for (var i = 0; i < selectors.length; i++) {
         var nodes = doc.select(selectors[i]);
 
-        if (!nodes || nodes.size() === 0) {
-            continue;
-        }
+        if (!nodes || nodes.size() === 0) continue;
 
         var href = nodes.first().attr("href");
 
-        if (href) {
-            return absUrl(href);
-        }
+        if (href) return absUrl(href);
     }
 
     return "";
 }
-
-
-// ============================================
-// HTTP REQUEST
-// ============================================
 
 function getDoc(url) {
     var response = fetch(url, {
@@ -254,16 +158,10 @@ function getDoc(url) {
 
     if (!response || !response.ok) {
         throw new Error(
-            "HTTP request thất bại: " +
-            url +
+            "HTTP request thất bại: " + url +
             (response ? " (" + response.status + ")" : "")
         );
     }
 
     return response.html();
 }
-
-
-// ============================================
-// END
-// ============================================
