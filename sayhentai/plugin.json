@@ -2,10 +2,10 @@
   "metadata": {
     "name": "truyentranh",
     "author": "Custom VBook Extension",
-    "version": 3,
+    "version": 4,
     "source": "https://sayhentai.cx",
     "regexp": "(https?://)?(www\\.)?sayhentai\\.cx/.+",
-    "description": "Đọc truyện tranh.",
+    "description": "Đọc truyện SayHentai, hỗ trợ tìm kiếm và lấy đầy đủ danh sách chương.",
     "locale": "vi",
     "language": "javascript",
     "type": "comic",
