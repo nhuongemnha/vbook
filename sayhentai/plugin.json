@@ -1,32 +1,20 @@
 {
   "metadata": {
     "name": "SayHentai",
-    "author": "Custom VBook Extension",
-    "version": 1,
+    "author": "ChatGPT",
+    "version": 2,
     "source": "https://sayhentai.cx",
-    "regexp": "(https?://)?(www\\.)?sayhentai\\.cx/.+",
-    "description": "Đọc truyện tranh 18+ trên SayHentai. Chỉ dành cho người trưởng thành.",
-    "locale": "vi",
-    "language": "javascript",
-    "type": "comic",
-    "nsfw": true
+    "regexp": "https?://(www\\.)?sayhentai\\.cx/.*",
+    "description": "Nguồn đọc truyện SayHentai",
+    "locale": "vi_VN",
+    "tag": "nsfw",
+    "type": "comic"
   },
   "script": {
     "home": "home.js",
-    "genre": "genre.js",
-    "search": "search.js",
     "detail": "detail.js",
+    "search": "search.js",
     "toc": "toc.js",
     "chap": "chap.js"
-  },
-  "config": {
-    "DOMAIN": {
-      "title": "Website",
-      "default": "https://sayhentai.cx",
-      "mode": "input",
-      "format": "text"
-    },
-    "thread_num": 1,
-    "delay": 700
   }
 }
