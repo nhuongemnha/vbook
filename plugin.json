@@ -1,9 +1,21 @@
 {
   "metadata": {
-    "author": "Moleys",
-    "description": "🧐"
+    "author": "nhuongemnha",
+    "description": "Kho tiện ích VBook - nhuongemnha"
   },
   "data": [
+    {
+      "name": "SayHentai",
+      "author": "nhuongemnha",
+      "path": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/sayhentai/plugin.zip",
+      "version": 1,
+      "source": "https://sayhentai.cx",
+      "icon": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/sayhentai/icon.png",
+      "description": "Đọc truyện tranh trên SayHentai",
+      "type": "comic",
+      "tag": "nsfw",
+      "locale": "vi_VN"
+    },
     {
       "name": "wenku8 📖🔑",
       "author": "Moleys",
@@ -15,7 +27,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
     {
       "name": "mengyuanshucheng",
       "author": "Moleys",
@@ -27,9 +38,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
-
-
     {
       "name": "bixiange",
       "author": "Moleys",
@@ -63,8 +71,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
-
     {
       "name": "txt520",
       "author": "Moleys",
@@ -76,8 +82,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
-
     {
       "name": "jpxs123",
       "author": "Moleys",
@@ -89,8 +93,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
-
     {
       "name": "Sfacg 💰",
       "author": "Moleys",
@@ -113,8 +115,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
-
     {
       "name": "52shuku",
       "author": "Moleys",
@@ -122,11 +122,10 @@
       "version": 12,
       "source": "https://www.52shuku.net",
       "icon": "https://raw.githubusercontent.com/Moleys/vbook-ext/main/52shuku/icon.png",
-      "description": "Đọc truyện trên trang https://www.52shuku.net",
+      "description": "Đọc truyện trên trang http://www.52shuku.net",
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
     {
       "name": "shencou 📖",
       "author": "Moleys",
@@ -149,7 +148,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
     {
       "name": "sjks88",
       "author": "Moleys",
@@ -161,7 +159,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
     {
       "name": "powanjuan",
       "author": "Moleys",
@@ -173,7 +170,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
     {
       "name": "po18gv",
       "author": "Moleys",
@@ -181,13 +177,11 @@
       "version": 1,
       "source": "https://www.po18gv.vip",
       "icon": "https://raw.githubusercontent.com/Moleys/vbook-ext/main/po18gv/icon.png",
-      "description": "Đọc truyện trên trang https://www.po18gv.vip",
+      "description": "Đọc truyện trên trang http://www.po18gv.vip",
       "type": "chinese_novel",
       "tag": "nsfw",
       "locale": "zh_CN"
     },
-
-
     {
       "name": "html5.qq.com",
       "author": "Moleys",
@@ -210,8 +204,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
-
     {
       "name": "pixiv",
       "author": "Moleys",
@@ -223,7 +215,6 @@
       "type": "chinese_novel",
       "locale": "zh_CN"
     },
-
     {
       "name": "Elysia",
       "author": "Moleys",
