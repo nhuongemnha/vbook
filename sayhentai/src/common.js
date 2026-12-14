@@ -1,123 +1,3 @@
-
-// ============================================
-// SAYHENTAI - COMMON.JS
-// VBook Extension
-// ============================================
-
-var BASE = (typeof DOMAIN !== "undefined" && DOMAIN)
-    ? String(DOMAIN).replace(/\/+$/, "")
-    : "https://sayhentai.cx";
-
-
-// ============================================
-// URL
-// ============================================
-
-function absUrl(value) {
-    if (!value) return "";
-
-    value = String(value).trim();
-
-    if (value.indexOf("//") === 0) {
-        return "https:" + value;
-    }
-
-    if (/^https?:\/\//i.test(value)) {
-        return value;
-    }
-
-    if (value.charAt(0) !== "/") {
-        value = "/" + value;
-    }
-
-    return BASE + value;
-}
-
-
-// ============================================
-// TEXT
-// ============================================
-
-function cleanText(value) {
-    return String(value || "")
-        .replace(/\s+/g, " ")
-        .trim();
-}
-
-
-// ============================================
-// SELECTOR HELPERS
-// ============================================
-
-function attrFirst(el, selectors, attrs) {
-    for (var i = 0; i < selectors.length; i++) {
-        var nodes = el.select(selectors[i]);
-
-        if (!nodes || nodes.size() === 0) continue;
-
-        var node = nodes.first();
-
-        for (var j = 0; j < attrs.length; j++) {
-            var value = node.attr(attrs[j]);
-
-            if (value) return value;
-        }
-    }
-
-    return "";
-}
-
-
-function textFirst(el, selectors) {
-    for (var i = 0; i < selectors.length; i++) {
-        var nodes = el.select(selectors[i]);
-
-        if (!nodes || nodes.size() === 0) continue;
-
-        var value = cleanText(nodes.first().text());
-
-        if (value) return value;
-    }
-
-    return "";
-}
-
-
-// ============================================
-// STORY URL
-// ============================================
-
-function isStoryUrl(url) {
-    if (!url) return false;
-
-    var u = absUrl(url);
-
-    return /^https?:\/\/(www\.)?sayhentai\.cx\/[^/?#]+\.html(?:[?#].*)?$/i.test(u);
-}
-
-
-// ============================================
-// CLEAN STORY NAME
-// ============================================
-
-function cleanStoryName(value) {
-    value = cleanText(value);
-
-    if (!value) return "";
-
-    // Xóa phần mô tả phụ.
-    value = value.replace(/\s*[—–]\s*xem truyện\s*$/i, "");
-    value = value.replace(/\s*-\s*xem truyện\s*$/i, "");
-
-    // Không nhận nhãn trạng thái làm tên truyện.
-    if (/^(mới|new|hot|full|completed|chapter|đọc truyện|truyện mới)$/i.test(value)) {
-        return "";
-    }
-
-    return value;
-}
-
-
 // ============================================
 // STORY ITEMS
 // ============================================
@@ -128,8 +8,10 @@ function storyItems(doc) {
 
     if (!doc) return result;
 
-    // Ưu tiên selector tiêu đề truyện.
+    // Ưu tiên lấy link chứa tên truyện.
     var anchors = doc.select(
+        ".page-item-detail .item-thumb > a[href], " +
+        ".page-item-detail .post-title a[href], " +
         ".widget-title a[href], " +
         ".manga-title a[href], " +
         ".post-title a[href], " +
@@ -137,7 +19,7 @@ function storyItems(doc) {
         "h5 a[href*='.html']"
     );
 
-    // Dự phòng nếu giao diện khác.
+    // Dự phòng nếu giao diện thay đổi.
     if (!anchors || anchors.size() === 0) {
         anchors = doc.select("a[href]");
     }
@@ -146,7 +28,6 @@ function storyItems(doc) {
         var a = anchors.get(i);
 
         var rawHref = a.attr("href");
-
         if (!rawHref) continue;
 
         var href = absUrl(rawHref);
@@ -154,46 +35,96 @@ function storyItems(doc) {
         if (!isStoryUrl(href)) continue;
 
         var key = "$" + href;
-
         if (seen[key]) continue;
 
         var name = "";
 
-        // 1. Lấy tên từ title của thẻ a.
-        name = cleanStoryName(a.attr("title"));
+        // 1. Lấy tên từ tiêu đề hiển thị riêng của truyện.
+        var titleNode = a.select(".post-title, h3, h5");
 
-        // 2. Lấy tên từ nội dung thẻ a.
-        if (!name) {
-            name = cleanStoryName(a.text());
+        if (titleNode && titleNode.size() > 0) {
+            name = cleanStoryName(titleNode.first().text());
         }
 
-        var cover = "";
+        // 2. Lấy từ thuộc tính title của thẻ a.
+        if (!name) {
+            name = cleanStoryName(a.attr("title"));
+        }
 
-        // 3. Lấy ảnh bìa.
+        // 3. Lấy từ alt ảnh.
         var imgs = a.select("img");
+        var im = null;
 
         if (imgs && imgs.size() > 0) {
-            var im = imgs.first();
+            im = imgs.first();
 
+            if (!name) {
+                name = cleanStoryName(im.attr("alt"));
+            }
+
+            if (!name) {
+                name = cleanStoryName(im.attr("title"));
+            }
+        }
+
+        // 4. Nếu link chỉ chứa ảnh và badge, tìm tên ở card cha.
+        if (!name) {
+            var parent = a.parent();
+
+            for (var p = 0; p < 4 && parent; p++) {
+                var titleLinks = parent.select(
+                    ".post-title a, h3 a, h5 a"
+                );
+
+                if (titleLinks && titleLinks.size() > 0) {
+                    for (var t = 0; t < titleLinks.size(); t++) {
+                        var candidate = titleLinks.get(t);
+
+                        if (absUrl(candidate.attr("href")) === href) {
+                            name = cleanStoryName(candidate.text());
+
+                            if (!name) {
+                                name = cleanStoryName(
+                                    candidate.attr("title")
+                                );
+                            }
+
+                            break;
+                        }
+                    }
+                }
+
+                if (name) break;
+                parent = parent.parent();
+            }
+        }
+
+        // 5. Cuối cùng mới đọc text của link,
+        // nhưng loại bỏ badge trạng thái trước.
+        if (!name) {
+            var clone = a.clone();
+
+            clone.select(
+                ".manga-title-badges, .new, .hot, .badge, " +
+                ".label, .status, .chapter"
+            ).remove();
+
+            name = cleanStoryName(clone.text());
+        }
+
+        if (!name || name.length < 2) continue;
+
+        // Lấy ảnh bìa.
+        var cover = "";
+
+        if (im) {
             cover =
                 im.attr("data-src") ||
                 im.attr("data-original") ||
                 im.attr("data-lazy-src") ||
                 im.attr("data-lazy") ||
                 im.attr("src");
-
-            // 4. Lấy tên từ alt ảnh.
-            if (!name) {
-                name = cleanStoryName(im.attr("alt"));
-            }
-
-            // 5. Dự phòng title ảnh.
-            if (!name) {
-                name = cleanStoryName(im.attr("title"));
-            }
         }
-
-        if (!name || name.length < 2) continue;
 
         seen[key] = true;
 
@@ -208,62 +139,3 @@ function storyItems(doc) {
 
     return result;
 }
-
-
-// ============================================
-// PAGINATION
-// ============================================
-
-function nextPageUrl(doc) {
-    if (!doc) return "";
-
-    var selectors = [
-        "a[rel=next]",
-        ".pagination a.next",
-        ".pagination .next a",
-        "a.next",
-        "a[aria-label*=Next]",
-        "a[aria-label*=Sau]"
-    ];
-
-    for (var i = 0; i < selectors.length; i++) {
-        var nodes = doc.select(selectors[i]);
-
-        if (!nodes || nodes.size() === 0) continue;
-
-        var href = nodes.first().attr("href");
-
-        if (href) return absUrl(href);
-    }
-
-    return "";
-}
-
-
-// ============================================
-// HTTP REQUEST
-// ============================================
-
-function getDoc(url) {
-    var response = fetch(url, {
-        headers: {
-            "Referer": BASE + "/",
-            "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
-        }
-    });
-
-    if (!response || !response.ok) {
-        throw new Error(
-            "HTTP request thất bại: " +
-            url +
-            (response ? " (" + response.status + ")" : "")
-        );
-    }
-
-    return response.html();
-}
-
-
-// ============================================
-// END COMMON.JS
-// ============================================
