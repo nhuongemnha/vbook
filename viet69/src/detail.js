@@ -5,9 +5,6 @@ function execute(url) {
         var target = pageUrlFromInput(url);
         var doc = fetchDoc(target);
 
-        if (hasUnclearAge(doc)) {
-            return Response.error("Đã ẩn nội dung có dấu hiệu trực tiếp liên quan người chưa thành niên.");
-        }
 
         var name = textOf(doc, ["h1.entry-title", "h1", ".entry-title"]);
         if (!name) name = cleanText(doc.select("title").text());

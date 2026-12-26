@@ -45,20 +45,6 @@ function attrOf(doc, selectors, attrs) {
     return "";
 }
 
-// Chỉ chặn tín hiệu trực tiếp, rõ ràng về nội dung tình dục liên quan người chưa thành niên.
-// Không lọc theo các nhãn mơ hồ như schoolgirl, schoolboy, học sinh, nữ sinh, teen hoặc genz.
-var MINOR_CONTENT_RE = /(underage|child\s*(?:porn|sexual|sex)|(?:loli|shota))/i;
-
-function hasUnclearAge(doc) {
-    if (!doc) return false;
-    var title = textOf(doc, ["h1.entry-title", "h1", ".entry-title"]);
-    if (MINOR_CONTENT_RE.test(title)) return true;
-    var nodes = doc.select("a[href*='/tag/'], .tags a, .post-tags a, a[href*='/category/'], a[href*='/the-loai/']");
-    for (var i = 0; i < nodes.size(); i++) {
-        if (MINOR_CONTENT_RE.test(cleanText(nodes.get(i).text()))) return true;
-    }
-    return false;
-}
 
 function nextPage(doc) {
     var selectors = ["a[rel=next]", ".pagination a.next", ".nav-links a.next", "a.next"];
