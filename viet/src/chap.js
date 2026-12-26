@@ -56,8 +56,51 @@ function execute(url) {
             }
         }
 
+        // Fallback: một số bài viết nhúng iframe/player trực tiếp thay vì dùng data-video.
         if (tracks.length === 0) {
-            return Response.error("Không tìm thấy server video trên trang.");
+            var frames = doc.select(
+                "iframe[src], iframe[data-src], .player iframe[src], .player iframe[data-src], " +
+                ".entry-content iframe[src], .entry-content iframe[data-src]"
+            );
+            for (var f = 0; f < frames.size(); f++) {
+                var frame = frames.get(f);
+                var frameUrl = cleanText(frame.attr("src") || frame.attr("data-src"));
+                if (!frameUrl || frameUrl === "about:blank") continue;
+                if (frameUrl.indexOf("//") === 0) frameUrl = "https:" + frameUrl;
+                else if (!/^https?:\\/\\//i.test(frameUrl)) frameUrl = absUrl(frameUrl);
+
+                tracks.push({
+                    title: "Phát video",
+                    data: JSON.stringify({
+                        direct_url: frameUrl,
+                        page: target
+                    })
+                });
+            }
+        }
+
+        // Fallback cuối: video/source trực tiếp.
+        if (tracks.length === 0) {
+            var videos = doc.select("video[src], video source[src]");
+            for (var v = 0; v < videos.size(); v++) {
+                var mediaUrl = cleanText(videos.get(v).attr("src"));
+                if (!mediaUrl) continue;
+                if (mediaUrl.indexOf("//") === 0) mediaUrl = "https:" + mediaUrl;
+                else if (!/^https?:\\/\\//i.test(mediaUrl)) mediaUrl = absUrl(mediaUrl);
+
+                tracks.push({
+                    title: "Video trực tiếp",
+                    data: JSON.stringify({
+                        direct_url: mediaUrl,
+                        page: target,
+                        native: true
+                    })
+                });
+            }
+        }
+
+        if (tracks.length === 0) {
+            return Response.error("Không tìm thấy server hoặc iframe video trên trang.");
         }
         return Response.success(tracks);
     } catch (e) {
