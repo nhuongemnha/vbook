@@ -1,6 +1,17 @@
 load('config.js');
 
-// MotChill watch pages use a signed iframe id="embed-player-*".
+// MotChill watch page embeds its player at a.motchill.win/embed/...
+// The embed page creates a blob: URL inside <video>; that blob is local to
+// the browser and must NOT be returned as a downloadable media URL.
+function normalizePlayerUrl(value) {
+    var s = decodePlayerText(value || '').trim();
+    if (!s) return '';
+    s = s.replace(/[\\]+\//g, '/').replace(/&amp;/gi, '&');
+    if (s.indexOf('//') === 0) s = 'https:' + s;
+    else if (!/^https?:\/\//i.test(s)) s = absUrl(s);
+    return /^https?:\/\//i.test(s) ? s : '';
+}
+
 function findWatchIframe(html) {
     var source = String(html || '');
     var tags = source.match(/<iframe\b[^>]*>/gi) || [];
@@ -8,20 +19,28 @@ function findWatchIframe(html) {
     for (var i = 0; i < tags.length; i++) {
         var tag = tags[i];
         var id = attr(tag, 'id');
-        var src = attr(tag, 'src') || attr(tag, 'data-src');
+        var src = normalizePlayerUrl(attr(tag, 'src') || attr(tag, 'data-src') || attr(tag, 'data-lazy-src'));
         if (!src) continue;
-        src = decodeHtml(src).trim();
-        if (src.indexOf('//') === 0) src = 'https:' + src;
-        else if (!/^https?:\/\//i.test(src)) src = absUrl(src);
-        if (!/^https?:\/\//i.test(src)) continue;
-        if (/^embed-player-/i.test(id) || /watch-player-embed/i.test(attr(tag, 'class'))) return src;
+        if (/^embed-player-/i.test(id) || /watch-player-embed/i.test(attr(tag, 'class')) || /\/embed\//i.test(src)) return src;
         if (!fallback) fallback = src;
     }
-    if (!fallback) {
-        var m = source.match(/(?:src|url)\s*[:=]\s*["'](https?:\/\/[^"']*\/(?:embed|player)\/[^"']+)["']/i);
-        if (m) fallback = decodeHtml(m[1]);
+    if (fallback) return fallback;
+
+    // Next.js may serialize the iframe markup into its Flight payload.
+    var decoded = decodePlayerText(source);
+    var patterns = [
+        /https?:\/\/a\.motchill\.(?:win|[a-z.]+)\/embed\/[^\s"'<>\\]+/i,
+        /(?:src|data-src)\\?[:=]\\?["'](https?:\\?\/\\?\/a\.motchill\.[^"']+\/embed\/[^"']+)/i,
+        /(?:src|data-src)\s*[:=]\s*["'](https?:\/\/[^"']+\/embed\/[^"']+)/i
+    ];
+    for (var p = 0; p < patterns.length; p++) {
+        var m = decoded.match(patterns[p]);
+        if (m) {
+            var found = normalizePlayerUrl(m[1] || m[0]);
+            if (found) return found;
+        }
     }
-    return fallback;
+    return '';
 }
 
 function decodePlayerText(value) {
@@ -41,12 +60,10 @@ function findMedia(html) {
     ];
     for (var i = 0; i < patterns.length; i++) {
         var m = text.match(patterns[i]);
-        if (m) return decodeHtml(m[1] || m[0]);
-    }
-    var tags = text.match(/<(?:source|video)\b[^>]*>/gi) || [];
-    for (var j = 0; j < tags.length; j++) {
-        var src = attr(tags[j], 'src');
-        if (/\.(?:m3u8|mp4)(?:\?|$)/i.test(src)) return absUrl(src);
+        if (m) {
+            var media = decodeHtml(m[1] || m[0]);
+            if (/^https?:\/\//i.test(media) && !/^blob:/i.test(media)) return media;
+        }
     }
     return '';
 }
@@ -54,19 +71,19 @@ function findMedia(html) {
 function execute(url) {
     if (!url) return Response.error('Không có đường dẫn tập phim');
     try {
-        var watch = fetch(url, { headers: { 'Referer': BASE_URL + '/', 'Accept': 'text/html,application/xhtml+xml' }, timeout: 20000 });
+        var watch = fetch(url, {
+            headers: { 'Referer': BASE_URL + '/', 'Accept': 'text/html,application/xhtml+xml,*/*' },
+            timeout: 20000
+        });
         if (!watch || !watch.ok) return Response.error('Không tải được trang xem phim MotChill');
-        var iframeUrl = findWatchIframe(watch.text());
-        if (!iframeUrl) return Response.error('Không tìm thấy iframe máy chủ phát trong trang xem phim MotChill');
 
-        // Resolve direct media if the embed HTML exposes it; otherwise keep the signed iframe URL.
-        var player = fetch(iframeUrl, { headers: { 'Referer': url, 'Origin': BASE_URL, 'Accept': 'text/html,application/xhtml+xml,*/*' }, timeout: 20000 });
-        if (player && player.ok) {
-            var media = findMedia(player.text());
-            if (media) return Response.success([{ title: 'Server 1 (Video)', data: media }]);
-        }
-        return Response.success([{ title: 'Server 1 (MotChill Embed)', data: iframeUrl }]);
+        var iframeUrl = findWatchIframe(watch.text());
+        if (!iframeUrl) return Response.error('Không tìm thấy link embed MotChill. Hãy cập nhật lại dữ liệu tập phim.');
+
+        // Do not fetch/return video#video src=blob:... . The blob only exists
+        // inside the site's player frame. Let VBook load the signed embed URL.
+        return Response.success([{ title: 'Server 1 (MotChill)', data: iframeUrl }]);
     } catch (e) {
-        return Response.error('Lỗi lấy máy chủ phát MotChill: ' + e.message);
+        return Response.error('Lỗi lấy máy chủ phát MotChill: ' + (e && e.message ? e.message : e));
     }
 }
