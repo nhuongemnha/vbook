@@ -9,7 +9,7 @@ function execute(url) {
         return Response.success({
             type: 'iframe',
             data: url,
-            host: 'https://a.motchill.win',
+            host: 'https://motchill.win',
             headers: { 'Referer': 'https://motchill.win/', 'Origin': 'https://motchill.win' },
             timeSkip: []
         });
@@ -18,6 +18,6 @@ function execute(url) {
     var mime = /\.mp4(?:\?|$)/i.test(url) ? 'video/mp4' : 'application/x-mpegURL';
     return Response.success({
         type: 'native', data: url, host: 'https://motchill.win', mimeType: mime,
-        headers: { 'Referer': 'https://a.motchill.win/' }, timeSkip: []
+        headers: { 'Referer': 'https://motchill.win/' }, timeSkip: []
     });
 }
