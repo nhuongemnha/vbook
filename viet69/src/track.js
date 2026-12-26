@@ -1,12 +1,59 @@
 load("common.js");
 
+// Chuẩn hóa URL lấy từ HTML/JavaScript nhúng.
+function decodePlayerValue(value) {
+    return String(value || "")
+        .replace(/\\\//g, "/")
+        .replace(/\\u0026/gi, "&")
+        .replace(/&amp;/gi, "&")
+        .replace(/&#038;/gi, "&")
+        .replace(/\\u003d/gi, "=")
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .trim();
+}
+
+function absolutePlayerUrl(value) {
+    value = decodePlayerValue(value).replace(/["'<>\\]+$/g, "");
+    if (!value) return "";
+    if (value.indexOf("//") === 0) return "https:" + value;
+    if (/^https?:\/\//i.test(value)) return value;
+    return absUrl(value);
+}
+
+// Quét HTML thô trước; chỉ dùng Html.parse khi regex không tìm được kết quả.
+function findPlayerMedia(html) {
+    var patterns = [
+        /<video\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i,
+        /<source\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i,
+        /(?:file|src|hls|video_url)\s*[:=]\s*["']([^"']+)["']/i,
+        /["'](?:file|src|hls|video_url)["']\s*:\s*["']([^"']+)["']/i
+    ];
+    for (var i = 0; i < patterns.length; i++) {
+        var match = html.match(patterns[i]);
+        if (match && match[1]) {
+            var candidate = absolutePlayerUrl(match[1]);
+            if (/^(https?:)?\/\//i.test(candidate) && !/^https?:\/\/(?:www\.)?viet69\.be\//i.test(candidate)) {
+                return candidate;
+            }
+            if (/\.(?:m3u8|mp4|mpd|webm)(?:[?#]|$)/i.test(candidate)) return candidate;
+        }
+    }
+    return "";
+}
+
+function findPlayerFrame(html) {
+    var match = html.match(/<iframe\b[^>]*(?:src|data-src)\s*=\s*["']([^"']+)["']/i);
+    return match && match[1] ? absolutePlayerUrl(match[1]) : "";
+}
+
 function execute(data) {
     try {
         var payload = JSON.parse(data);
 
         // Iframe/video đã được lấy trực tiếp từ trang bài viết.
         if (payload.direct_url) {
-            var directUrl = cleanText(payload.direct_url);
+            var directUrl = absolutePlayerUrl(payload.direct_url);
             if (payload.native) {
                 return Response.success({
                     type: "native",
@@ -30,23 +77,19 @@ function execute(data) {
         var type = cleanText(payload.type) || "25";
         var index = cleanText(payload.index) || "1";
 
-        if (!endpoint || !movieId) {
-            return Response.error("Thiếu thông tin server video.");
-        }
+        if (!endpoint || !movieId) return Response.error("Thiếu thông tin server video.");
 
+        // Giảm timeout chờ vô hạn khi server phát không phản hồi.
         var response = fetch(endpoint, {
             method: "POST",
             headers: {
                 "Referer": page || BASE + "/",
                 "Origin": BASE,
-                "Content-Type": "application/x-www-form-urlencoded"
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "text/html,application/json,*/*"
             },
-            body: {
-                movie_id: movieId,
-                type: type,
-                index: index
-            },
-            timeout: 30000
+            body: { movie_id: movieId, type: type, index: index },
+            timeout: 18000
         });
 
         if (!response || !response.ok) {
@@ -54,33 +97,42 @@ function execute(data) {
                 (response ? response.status : "unknown") + ").");
         }
 
-        var html = response.text();
-        var doc = Html.parse(html);
+        var html = response.text() || "";
+        if (!html) return Response.error("Server trả về dữ liệu rỗng.");
 
-        var media = "";
-        var source = doc.select("video source[src], video[src]");
-        if (source && source.size() > 0) {
-            media = cleanText(source.first().attr("src"));
-        }
+        // Đường dẫn video: quét chuỗi thô nhanh hơn parse toàn bộ DOM.
+        var media = findPlayerMedia(html);
 
+        // Chỉ parse DOM nếu HTML dùng cấu trúc khác thường.
         if (!media) {
-            var scripts = doc.select("script");
-            for (var i = 0; i < scripts.size() && !media; i++) {
-                var scriptText = scripts.get(i).html();
-                var pattern = new RegExp(
-                    '(?:file|src)\\s*:\\s*["\'](https?://[^"\']+\\.(?:m3u8|mp4|mpd|webm)(?:\\?[^"\']*)?)["\']',
-                    'i'
-                );
-
-                var match = String(scriptText || "").match(pattern);
-                if (match) media = match[1];
+            try {
+                var doc = Html.parse(html);
+                var source = doc.select("video source[src], video[src]");
+                if (source && source.size() > 0) {
+                    media = absolutePlayerUrl(source.first().attr("src"));
+                }
+                if (!media) {
+                    var frames = doc.select("iframe[src], iframe[data-src]");
+                    if (frames && frames.size() > 0) {
+                        var frameNode = frames.first();
+                        var frameValue = frameNode.attr("src") || frameNode.attr("data-src");
+                        if (frameValue) {
+                            return Response.success({
+                                type: "webview",
+                                data: absolutePlayerUrl(frameValue),
+                                host: BASE,
+                                headers: { "Referer": page || BASE + "/" }
+                            });
+                        }
+                    }
+                }
+            } catch (parseError) {
+                // Tiếp tục thử iframe bằng regex bên dưới.
             }
         }
 
         if (media) {
-            if (media.indexOf("http://") !== 0 && media.indexOf("https://") !== 0) {
-                media = absUrl(media);
-            } var mime = /\\.m3u8(\\?|$)/i.test(media) ? "application/x-mpegURL" : "";
+            var mime = /\.m3u8(?:[?#]|$)/i.test(media) ? "application/x-mpegURL" : "";
             return Response.success({
                 type: "native",
                 data: media,
@@ -91,16 +143,9 @@ function execute(data) {
             });
         }
 
-        var frame = doc.select("iframe[src], iframe[data-src]");
-        var embed = frame && frame.size() > 0
-            ? cleanText(frame.first().attr("src") || frame.first().attr("data-src"))
-            : "";
-
+        var embed = findPlayerFrame(html);
         if (embed) {
-            if (embed.indexOf("//") === 0) embed = "https:" + embed;
-            else if (embed.indexOf("http://") !== 0 && embed.indexOf("https://") !== 0) {
-                embed = absUrl(embed);
-            } return Response.success({
+            return Response.success({
                 type: "webview",
                 data: embed,
                 host: BASE,
@@ -108,7 +153,8 @@ function execute(data) {
             });
         }
 
-        if (/<(?:iframe|html|body|video)\\b/i.test(html)) {
+        // Một số server trả hẳn trang player HTML.
+        if (/<(?:iframe|html|body|video)\b/i.test(html)) {
             return Response.success({
                 type: "webview",
                 data: html,
