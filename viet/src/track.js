@@ -67,16 +67,20 @@ function execute(data) {
             var scripts = doc.select("script");
             for (var i = 0; i < scripts.size() && !media; i++) {
                 var scriptText = scripts.get(i).html();
-                var match = String(scriptText || "").match(
-                    /(?:file|src)\\s*:\\s*["'](https?:\\/\\/[^"']+\\.(?:m3u8|mp4|mpd|webm)(?:\\?[^"']*)?)["']/i
+                var pattern = new RegExp(
+                    '(?:file|src)\\s*:\\s*["\'](https?://[^"\']+\\.(?:m3u8|mp4|mpd|webm)(?:\\?[^"\']*)?)["\']',
+                    'i'
                 );
+
+                var match = String(scriptText || "").match(pattern);
                 if (match) media = match[1];
             }
         }
 
         if (media) {
-            if (!/^https?:\\/\\//i.test(media)) media = absUrl(media);
-            var mime = /\\.m3u8(\\?|$)/i.test(media) ? "application/x-mpegURL" : "";
+            if (media.indexOf("http://") !== 0 && media.indexOf("https://") !== 0) {
+                media = absUrl(media);
+            } var mime = /\\.m3u8(\\?|$)/i.test(media) ? "application/x-mpegURL" : "";
             return Response.success({
                 type: "native",
                 data: media,
@@ -94,8 +98,9 @@ function execute(data) {
 
         if (embed) {
             if (embed.indexOf("//") === 0) embed = "https:" + embed;
-            else if (!/^https?:\\/\\//i.test(embed)) embed = absUrl(embed);
-            return Response.success({
+            else if (embed.indexOf("http://") !== 0 && embed.indexOf("https://") !== 0) {
+                embed = absUrl(embed);
+            } return Response.success({
                 type: "webview",
                 data: embed,
                 host: BASE,

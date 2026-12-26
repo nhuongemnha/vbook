@@ -67,8 +67,9 @@ function execute(url) {
                 var frameUrl = cleanText(frame.attr("src") || frame.attr("data-src"));
                 if (!frameUrl || frameUrl === "about:blank") continue;
                 if (frameUrl.indexOf("//") === 0) frameUrl = "https:" + frameUrl;
-                else if (!/^https?:\\/\\//i.test(frameUrl)) frameUrl = absUrl(frameUrl);
-
+                else if (!/^https?:\/\//i.test(mediaUrl)) {
+                    mediaUrl = absUrl(mediaUrl);
+                }
                 tracks.push({
                     title: "Phát video",
                     data: JSON.stringify({
@@ -86,8 +87,9 @@ function execute(url) {
                 var mediaUrl = cleanText(videos.get(v).attr("src"));
                 if (!mediaUrl) continue;
                 if (mediaUrl.indexOf("//") === 0) mediaUrl = "https:" + mediaUrl;
-                else if (!/^https?:\\/\\//i.test(mediaUrl)) mediaUrl = absUrl(mediaUrl);
-
+                else if (!/^https?:\/\//i.test(mediaUrl)) {
+                    mediaUrl = absUrl(mediaUrl);
+                }
                 tracks.push({
                     title: "Video trực tiếp",
                     data: JSON.stringify({
