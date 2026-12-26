@@ -4,9 +4,6 @@ function execute(url) {
     try {
         var target = pageUrlFromInput(url);
         var doc = fetchDoc(target);
-        if (hasUnclearAge(doc)) {
-            return Response.error("Đã chặn phát video vì tag có dấu hiệu độ tuổi không rõ ràng.");
-        }
 
         var buttons = doc.select(".movieLoader-server .video2-btn[data-video], .video2-btn[data-video]");
         var tracks = [];

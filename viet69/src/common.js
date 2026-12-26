@@ -54,26 +54,8 @@ function attrOf(doc, selectors, attrs) {
  * Không dùng các từ chung/chưa đủ căn cứ như "sinh viên", "teen" hoặc "genz"
  * để tự động loại video khỏi danh sách.
  */
-var AGE_UNCLEAR_RE = /(underage|schoolgirl|schoolboy|loli|shota|học\s*sinh|nữ\s*sinh|trẻ\s*em)/i;
 
-function hasUnclearAge(doc) {
-    if (!doc) return false;
 
-    var title = textOf(doc, ["h1.entry-title", "h1", ".entry-title"]);
-    if (AGE_UNCLEAR_RE.test(title)) return true;
-
-    var tagLinks = doc.select("a[href*='/tag/'], .tags a, .post-tags a");
-    for (var i = 0; i < tagLinks.size(); i++) {
-        var label = cleanText(tagLinks.get(i).text());
-        if (AGE_UNCLEAR_RE.test(label)) return true;
-    }
-
-    var categoryLinks = doc.select("a[href*='/category/'], a[href*='/the-loai/']");
-    for (var j = 0; j < categoryLinks.size(); j++) {
-        if (AGE_UNCLEAR_RE.test(cleanText(categoryLinks.get(j).text()))) return true;
-    }
-    return false;
-}
 
 function nextPage(doc) {
     var selectors = ["a[rel=next]", ".pagination a.next", ".nav-links a.next", "a.next"];
@@ -121,7 +103,7 @@ function parseVideoItems(doc) {
             }
         }
 
-        if (!name || name.length < 3 || AGE_UNCLEAR_RE.test(name)) continue;
+        if (!name || name.length < 3) continue;
         if (!cover) {
             var metaImage = doc.select("meta[property='og:image']");
             if (metaImage && metaImage.size() > 0) cover = metaImage.first().attr("content");
