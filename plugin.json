@@ -238,13 +238,13 @@
       "locale": "vi_VN"
     },
     {
-      "name": "VIET",
+      "name": "VIET69",
       "author": "nhuongemnha",
       "path": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/viet69/plugin.zip",
       "version": 1,
       "source": "https://viet69.be",
       "icon": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/viet69/icon.png",
-      "description": "Xem video trên VIET",
+      "description": "Xem video trên VIET69",
       "type": "video",
       "locale": "vi_VN"
     },
