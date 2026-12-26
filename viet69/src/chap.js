@@ -67,8 +67,8 @@ function execute(url) {
                 var frameUrl = cleanText(frame.attr("src") || frame.attr("data-src"));
                 if (!frameUrl || frameUrl === "about:blank") continue;
                 if (frameUrl.indexOf("//") === 0) frameUrl = "https:" + frameUrl;
-                else if (!/^https?:\/\//i.test(mediaUrl)) {
-                    mediaUrl = absUrl(mediaUrl);
+                else if (!/^https?:\/\//i.test(frameUrl)) {
+                    frameUrl = absUrl(frameUrl);
                 }
                 tracks.push({
                     title: "Phát video",

@@ -50,10 +50,11 @@ function attrOf(doc, selectors, attrs) {
 }
 
 /*
- * Bộ lọc an toàn: loại nội dung có tiêu đề / tag / nhãn gợi ý độ tuổi
- * không rõ ràng. Không chỉ dựa vào tên video.
+ * Chỉ giữ cảnh báo với dấu hiệu trực tiếp, rõ ràng về người chưa thành niên.
+ * Không dùng các từ chung/chưa đủ căn cứ như "sinh viên", "teen" hoặc "genz"
+ * để tự động loại video khỏi danh sách.
  */
-var AGE_UNCLEAR_RE = /(teen|genz|schoolgirl|schoolboy|underage|loli|shota|học\s*sinh|nữ\s*sinh|sinh\s*viên|bướm\s*non|vú\s*non|vu\s*non|non\s*tơ|trẻ\s*em)/i;
+var AGE_UNCLEAR_RE = /(underage|schoolgirl|schoolboy|loli|shota|học\s*sinh|nữ\s*sinh|trẻ\s*em)/i;
 
 function hasUnclearAge(doc) {
     if (!doc) return false;
