@@ -1,11 +1,11 @@
 {
   "metadata": {
-    "name": "VIET69",
+    "name": "MotChill",
     "author": "nhuongemnha",
     "version": 1,
-    "source": "https://viet69.be",
-    "regexp": "(https?://)?(www\\.)?viet69\\.be/.*",
-    "description": "Xem video từ VIET69",
+    "source": "https://motchill.win",
+    "regexp": "motchill.win/(phim/.*|xem-phim/.*)?",
+    "description": "Xem phim trên MotChill",
     "locale": "vi_VN",
     "type": "video",
     "language": "javascript"

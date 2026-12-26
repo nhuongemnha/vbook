@@ -5,6 +5,17 @@
   },
   "data": [
     {
+      "name": "MotChill",
+      "author": "nhuongemnha",
+      "path": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/motchill/plugin.zip",
+      "version": 1,
+      "source": "https://motchill.win",
+      "icon": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/motchill/icon.png",
+      "description": "Xem phim bộ, phim lẻ trên MotChill",
+      "type": "video",
+      "locale": "vi_VN"
+    },
+    {
       "name": "SayHentai",
       "author": "nhuongemnha",
       "path": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/sayhentai/plugin.zip",
@@ -234,17 +245,6 @@
       "source": "https://kkphim.com",
       "icon": "https://raw.githubusercontent.com/Moleys/vbook-ext/main/kkphim/icon.png",
       "description": "Xem phim trên trang kkphim.com",
-      "type": "video",
-      "locale": "vi_VN"
-    },
-    {
-      "name": "VIET69",
-      "author": "nhuongemnha",
-      "path": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/viet69/plugin.zip",
-      "version": 1,
-      "source": "https://viet69.be",
-      "icon": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/viet69/icon.png",
-      "description": "Xem video trên VIET69",
       "type": "video",
       "locale": "vi_VN"
     },
