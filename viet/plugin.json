@@ -1,0 +1,30 @@
+{
+  "metadata": {
+    "name": "VIET69",
+    "author": "Custom VBook Extension",
+    "version": 1,
+    "source": "https://viet69.be",
+    "regexp": "(https?://)?(www\\.)?viet69\\.be/.+",
+    "description": "Video extension cho VIET69; lọc mục có nhãn tuổi không rõ ràng.",
+    "locale": "vi",
+    "type": "video",
+    "nsfw": true
+  },
+  "script": {
+    "home": "home.js",
+    "genre": "genre.js",
+    "search": "search.js",
+    "detail": "detail.js",
+    "toc": "toc.js",
+    "chap": "chap.js",
+    "track": "track.js"
+  },
+  "config": {
+    "DOMAIN": {
+      "title": "Website",
+      "default": "https://viet69.be",
+      "mode": "input",
+      "format": "text"
+    }
+  }
+}
