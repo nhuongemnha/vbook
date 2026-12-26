@@ -117,10 +117,13 @@ function getTotalEpisodes(html) {
 }
 
 function parseEpisodes(html) {
+    var source = String(html || "");
     var out = [], seen = {};
+    var slug = getSlug(source);
+    // First: ordinary links, when the site renders episode anchors in HTML.
     var re = /<a\b([^>]*\bhref\s*=\s*["']([^"']*\/xem-phim\/[^"']+)["'][^>]*)>([\s\S]*?)<\/a>/gi;
     var m;
-    while ((m = re.exec(String(html || ""))) !== null) {
+    while ((m = re.exec(source)) !== null) {
         var href = decodeHtml(m[2]);
         var ep = href.match(/[?&]tap=(\d+)/i);
         if (!ep) continue;
@@ -134,6 +137,35 @@ function parseEpisodes(html) {
         });
         seen[number] = true;
     }
+
+    // Next.js Flight serializes episodes as objects such as:
+    // {"slug":"tap-1","link":"https://a.motchill.win/embed/...","label":"Tập 01"}
+    // Decode escaped JSON text before scanning it.
+    var flight = decodeHtml(source)
+        .replace(/\\\//g, "/")
+        .replace(/\\u0026/gi, "&")
+        .replace(/\\u003a/gi, ":")
+        .replace(/\\u002f/gi, "/")
+        .replace(/\\"/g, '"');
+    var episodeRe = /["']slug["']\s*:\s*["']tap-(\d+)["']([\s\S]{0,1800})/gi;
+    while ((m = episodeRe.exec(flight)) !== null) {
+        var number = parseInt(m[1], 10);
+        if (!number || seen[number]) continue;
+        // Use the site's watch-page URL as the VBook episode URL.
+        // chap.js then resolves the signed embed URL for the selected episode.
+        var labelMatch = m[2].match(/["']label["']\s*:\s*["']([^"']+)["']/i);
+        var label = labelMatch ? stripHtml(labelMatch[1]) : ("Tập " + (number < 10 ? "0" : "") + number);
+        if (slug) {
+            out.push({
+                name: label,
+                url: BASE_URL + "/xem-phim/" + slug + "?tap=" + number,
+                host: BASE_URL,
+                _number: number
+            });
+            seen[number] = true;
+        }
+    }
+
     out.sort(function(a, b) { return a._number - b._number; });
     for (var i = 0; i < out.length; i++) delete out[i]._number;
     return out;
