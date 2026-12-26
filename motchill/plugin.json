@@ -1,0 +1,22 @@
+{
+  "metadata": {
+    "name": "MotChill",
+    "author": "nhuongemnha",
+    "version": 1,
+    "source": "https://motchill.win",
+    "regexp": "motchill.win/(phim/.*|xem-phim/.*)?",
+    "description": "Xem phim trên MotChill",
+    "locale": "vi_VN",
+    "type": "video",
+    "language": "javascript"
+  },
+  "script": {
+    "home": "home.js",
+    "genre": "genre.js",
+    "detail": "detail.js",
+    "search": "search.js",
+    "toc": "toc.js",
+    "chap": "chap.js",
+    "track": "track.js"
+  }
+}

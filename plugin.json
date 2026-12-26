@@ -247,6 +247,17 @@
       "description": "Dịch nội dung bằng API tương thích OpenAI (DeepSeek mặc định, Gemini, OpenAI…)",
       "type": "translate",
       "locale": "global"
+    },
+    {
+      "name": "MotChill",
+      "author": "nhuongemnha",
+      "path": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/motchill/plugin.zip",
+      "version": 1,
+      "source": "https://motchill.win",
+      "icon": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/motchill/icon.png",
+      "description": "Xem phim trên MotChill",
+      "type": "video",
+      "locale": "vi_VN"
     }
   ]
 }
