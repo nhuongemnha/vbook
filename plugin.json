@@ -252,10 +252,10 @@
       "name": "MotChill",
       "author": "nhuongemnha",
       "path": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/motchill/plugin.zip",
-      "version": 1,
+      "version": 2,
       "source": "https://motchill.win",
       "icon": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/motchill/icon.png",
-      "description": "Xem phim trên MotChill",
+      "description": "Xem phim MotChill: danh sách, chi tiết, tập phim và nguồn phát",
       "type": "video",
       "locale": "vi_VN"
     }

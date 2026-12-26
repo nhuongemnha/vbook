@@ -2,9 +2,9 @@
   "metadata": {
     "name": "MotChill",
     "author": "nhuongemnha",
-    "version": 1,
+    "version": 2,
     "source": "https://motchill.win",
-    "regexp": "motchill.win/(phim/.*|xem-phim/.*)?",
+    "regexp": "motchill\\.win/(?:phim/.*|xem-phim/.*)?",
     "description": "Xem phim trên MotChill",
     "locale": "vi_VN",
     "type": "video",

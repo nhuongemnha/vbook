@@ -1,21 +1,13 @@
 load('config.js');
-
 function execute(url) {
     if (!url || !/^https?:\/\//i.test(url)) return Response.error("Không có link video trực tiếp");
-    var lower = url.toLowerCase();
-    var mime = "application/x-mpegURL";
-    if (lower.indexOf(".mp4") >= 0) mime = "video/mp4";
-    else if (lower.indexOf(".mpd") >= 0) mime = "application/dash+xml";
-
-    var host = "";
-    var m = url.match(/^(https?:\/\/[^\/]+)/i);
-    if (m) host = m[1];
+    var mime = /\.mp4(?:\?|$)/i.test(url) ? "video/mp4" : "application/x-mpegURL";
     return Response.success({
         type: "native",
         data: url,
-        host: host,
+        host: BASE_URL,
         mimeType: mime,
-        headers: { "Referer": BASE_URL + "/" },
+        headers: { "Referer": "https://a.motchill.win/" },
         timeSkip: []
     });
 }
