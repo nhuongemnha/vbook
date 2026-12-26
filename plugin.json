@@ -238,6 +238,17 @@
       "locale": "vi_VN"
     },
     {
+      "name": "VIET",
+      "author": "nhuongemnha",
+      "path": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/viet69/plugin.zip",
+      "version": 1,
+      "source": "https://viet69.be",
+      "icon": "https://raw.githubusercontent.com/nhuongemnha/vbook/main/viet69/icon.png",
+      "description": "Xem video trên VIET",
+      "type": "video",
+      "locale": "vi_VN"
+    },
+    {
       "name": "OpenAI-compatible API",
       "author": "Moleys",
       "path": "https://raw.githubusercontent.com/Moleys/vbook-ext/main/openai-compatible/plugin.zip",
