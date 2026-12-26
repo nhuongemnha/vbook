@@ -5,8 +5,6 @@ function execute(url) {
         var target = pageUrlFromInput(url);
         var doc = fetchDoc(target);
 
-   
-
         var name = textOf(doc, ["h1.entry-title", "h1", ".entry-title"]);
         if (!name) name = cleanText(doc.select("title").text());
 

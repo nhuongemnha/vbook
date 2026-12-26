@@ -16,12 +16,8 @@ function absUrl(value) {
 }
 
 function fetchDoc(url, headers) {
-    var response = fetch(url, {
-        headers: headers || { "Referer": BASE + "/" }
-    });
-    if (!response || !response.ok) {
-        throw new Error("Không tải được trang: " + url + (response ? " (HTTP " + response.status + ")" : ""));
-    }
+    var response = fetch(url, { headers: headers || { "Referer": BASE + "/" } });
+    if (!response || !response.ok) throw new Error("Không tải được trang: " + url + (response ? " (HTTP " + response.status + ")" : ""));
     return response.html();
 }
 
@@ -49,14 +45,6 @@ function attrOf(doc, selectors, attrs) {
     return "";
 }
 
-/*
- * Chỉ giữ cảnh báo với dấu hiệu trực tiếp, rõ ràng về người chưa thành niên.
- * Không dùng các từ chung/chưa đủ căn cứ như "sinh viên", "teen" hoặc "genz"
- * để tự động loại video khỏi danh sách.
- */
-
-
-
 function nextPage(doc) {
     var selectors = ["a[rel=next]", ".pagination a.next", ".nav-links a.next", "a.next"];
     for (var i = 0; i < selectors.length; i++) {
@@ -73,50 +61,35 @@ function parseVideoItems(doc) {
     var result = [];
     var seen = {};
     var anchors = doc.select("a.clip-link[href], .entry-title a[href], h2 a[href], h3 a[href], article a[href]");
-
     for (var i = 0; i < anchors.size(); i++) {
         var a = anchors.get(i);
         var href = absUrl(a.attr("href"));
         if (!href || href.indexOf(BASE) !== 0 || /#|\/(tag|category|author|page)\//i.test(href)) continue;
         if (seen[href]) continue;
-
         var name = cleanText(a.attr("title") || a.text());
         var img = a.select("img");
         var cover = "";
         if (img && img.size() > 0) {
             var im = img.first();
             if (!name) name = cleanText(im.attr("alt") || im.attr("title"));
-            cover = im.attr("data-src") || im.attr("data-lazy-src") ||
-                    im.attr("data-original") || im.attr("src");
+            cover = im.attr("data-src") || im.attr("data-lazy-src") || im.attr("data-original") || im.attr("src");
         }
-
-        // Với anchor thumbnail .clip-link, tên thường nằm ở .entry-title cùng card.
         if (!name || name.length < 3) {
             var parent = a.parent();
             for (var p = 0; p < 4 && parent; p++) {
                 var titleNode = parent.select(".entry-title, .post-title, h2, h3");
-                if (titleNode && titleNode.size() > 0) {
-                    name = cleanText(titleNode.first().text());
-                    if (name) break;
-                }
+                if (titleNode && titleNode.size() > 0) { name = cleanText(titleNode.first().text()); if (name) break; }
                 parent = parent.parent();
             }
         }
-
+        // Không bỏ qua video chỉ vì tiêu đề có từ ngữ tuổi tác chung/mơ hồ.
         if (!name || name.length < 3) continue;
         if (!cover) {
             var metaImage = doc.select("meta[property='og:image']");
             if (metaImage && metaImage.size() > 0) cover = metaImage.first().attr("content");
         }
-
         seen[href] = true;
-        result.push({
-            name: name,
-            link: href,
-            host: BASE,
-            cover: cover ? absUrl(cover) : "",
-            description: ""
-        });
+        result.push({ name: name, link: href, host: BASE, cover: cover ? absUrl(cover) : "", description: "" });
     }
     return result;
 }
